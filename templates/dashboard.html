@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GoalGlow Dashboard</title>
+
+    <!-- Bootstrap -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC"
+      crossorigin="anonymous"
+    />
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
+      crossorigin="anonymous"
+    ></script>
+
+    <!-- Google Font -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- External CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <!--Navigation bar-->
+    <nav class="navbar dashboard-brand">
+      <div class="nav-brand dashboard-brand"> GoalGlow</div>
+      <ul class="nav-links dashboard-nav-links">
+        <li><a href="/dashboard">Dashboard</a></li>
+        <li><a href="#roadmap">Roadmap</a></li>
+        <li><a href="#progress">Progress</a></li>
+        <li class="dropdown">
+          <a href="#" class="dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="fas fa-user-circle"></i> {{ username }}
+          </a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="/edit_skills">Edit Skills</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="/logout">Logout</a></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- Welcome Section -->
+  <header class="dashboard-header">
+    <h1>Welcome, {{ username }}!</h1>
+    <p>Let’s build your personalized learning roadmap.</p>
+  </header>
+
+  <!-- Input Form -->
+  <section class="dashboard-input-section">
+    <div class="dashboard-form-box">
+      <form action="/generate" method="POST">
+        <label for="skills">Your Skills:</label>
+        <input type="text" name="skills" id="skills" placeholder="e.g. HTML, CSS, Python" required />
+
+        <label for="goal">Target Goal:</label>
+        <input type="text" name="goal" id="goal" placeholder="e.g. Full Stack Developer" required />
+
+        <button type="submit" class="dashboard-generate-btn">Generate Roadmap</button>
+      </form>
+    </div>
+  </section>
+
+
+    <!-- Roadmap Section -->
+    <section id="roadmap" class="dashboard-roadmap-section">
+      <h2>Roadmap</h2>
+      {% if roadmap %}
+        <ul class="dashboard-roadmap-list">
+          {% for skill_name, skill_data in roadmap.items() %}
+            <li>{{ skill_name|title }} - {{ skill_data.progress }}% complete</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>No roadmap generated yet.</p>
+      {% endif %}
+    </section>
+
+    
+    <!--Progress Tracker-->
+    <section id="progress" class="dashboard-progress-section">
+      <h2>Your Progress</h2>
+      <div class="dashboard-progress-bars">
+        {% if roadmap %}
+          {% for skill_name, skill_data in roadmap.items() %}
+            <div class="dashboard-skill-progress">
+              <div class="d-flex justify-content-between align-items-center">
+                <label>{{ skill_name|title }}</label>
+                <small class="text-muted">{{ skill_data.category|title }} • {{ skill_data.difficulty|title }}</small>
+              </div>
+              <div class="progress">
+                <div class="progress-bar" role="progressbar" style="width: {{ skill_data.progress }}%">
+                  {{ skill_data.progress }}%
+                </div>
+              </div>
+              <small class="text-muted">Est. {{ skill_data.estimated_hours }} hours</small>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted">Generate a roadmap to see your skills and progress.</p>
+        {% endif %}
+      </div>
+      <a href="{{ url_for('edit_skills') }}" class="dashboard-edit-btn">Edit Skills</a>
+    </section>
+    
+
+    <!-- Footer -->
+    <footer class="dashboard-footer">
+      <p>&copy; 2025 GoalGlow. All rights reserved.</p>
+    </footer>
+  </body>
+</html>

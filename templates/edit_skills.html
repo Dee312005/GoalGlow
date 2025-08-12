@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Skills - GoalGlow</title>
+    
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar dashboard-brand">
+        <div class="nav-brand dashboard-brand">GoalGlow</div>
+        <ul class="nav-links dashboard-nav-links">
+            <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+            <li><a href="#skills">Skills</a></li>
+            <li><a href="{{ url_for('logout') }}">Logout</a></li>
+        </ul>
+    </nav>
+
+    <!-- Header -->
+    <header class="dashboard-header">
+        <h1>Manage Your Skills</h1>
+        <p>Add new skills and update your progress</p>
+    </header>
+
+    <!-- Add New Skill Section -->
+    <section class="container mt-4">
+        <div class="card">
+            <div class="card-header">
+                <h3>Add New Skill</h3>
+            </div>
+            <div class="card-body">
+                <form id="addSkillForm">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label for="skillName" class="form-label">Skill Name</label>
+                            <input type="text" class="form-control" id="skillName" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="skillCategory" class="form-label">Category</label>
+                            <select class="form-select" id="skillCategory">
+                                <option value="frontend">Frontend</option>
+                                <option value="backend">Backend</option>
+                                <option value="database">Database</option>
+                                <option value="devops">DevOps</option>
+                                <option value="data_science">Data Science</option>
+                                <option value="tools">Tools</option>
+                                <option value="general">General</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="skillDifficulty" class="form-label">Difficulty</label>
+                            <select class="form-select" id="skillDifficulty">
+                                <option value="beginner">Beginner</option>
+                                <option value="intermediate">Intermediate</option>
+                                <option value="advanced">Advanced</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-3">
+                        <i class="fas fa-plus"></i> Add Skill
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Current Skills Section -->
+    <section class="container mt-4">
+        <div class="card">
+            <div class="card-header">
+                <h3>Your Skills</h3>
+            </div>
+            <div class="card-body">
+                {% if user_skills %}
+                    <div class="row">
+                        {% for skill, user_skill in user_skills %}
+                        <div class="col-md-6 mb-3">
+                            <div class="skill-card">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5>{{ skill.name|title }}</h5>
+                                        <small class="text-muted">
+                                            {{ skill.category|title }} • {{ skill.difficulty|title }}
+                                        </small>
+                                    </div>
+                                    <div class="skill-controls">
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                onclick="editSkill('{{ skill.name }}', {{ user_skill.progress }})">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" 
+                                                onclick="deleteSkill('{{ skill.name }}')">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <div class="progress">
+                                        <div class="progress-bar" role="progressbar" 
+                                             style="width: {{ user_skill.progress }}%">
+                                            {{ user_skill.progress }}%
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">Est. {{ skill.estimated_hours }} hours</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">No skills added yet. Add your first skill above!</p>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Edit Skill Modal -->
+    <div class="modal fade" id="editSkillModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Update Skill Progress</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editSkillForm">
+                        <input type="hidden" id="editSkillName">
+                        <div class="mb-3">
+                            <label for="editSkillProgress" class="form-label">Progress (%)</label>
+                            <input type="range" class="form-range" id="editSkillProgress" min="0" max="100" step="5">
+                            <div class="text-center">
+                                <span id="progressValue">50%</span>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="updateSkillProgress()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Add new skill
+        document.getElementById('addSkillForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const skillName = document.getElementById('skillName').value;
+            const category = document.getElementById('skillCategory').value;
+            const difficulty = document.getElementById('skillDifficulty').value;
+            
+            try {
+                const response = await fetch('/add_skill', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        skill: skillName,
+                        category: category,
+                        difficulty: difficulty
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Skill added successfully!');
+                    location.reload();
+                } else {
+                    alert(data.error || 'Failed to add skill');
+                }
+            } catch (error) {
+                alert('Error adding skill: ' + error.message);
+            }
+        });
+
+        // Edit skill progress
+        function editSkill(skillName, currentProgress) {
+            document.getElementById('editSkillName').value = skillName;
+            document.getElementById('editSkillProgress').value = currentProgress;
+            document.getElementById('progressValue').textContent = currentProgress + '%';
+            
+            const modal = new bootstrap.Modal(document.getElementById('editSkillModal'));
+            modal.show();
+        }
+
+        // Update progress value display
+        document.getElementById('editSkillProgress').addEventListener('input', function() {
+            document.getElementById('progressValue').textContent = this.value + '%';
+        });
+
+        // Update skill progress
+        async function updateSkillProgress() {
+            const skillName = document.getElementById('editSkillName').value;
+            const progress = document.getElementById('editSkillProgress').value;
+            
+            try {
+                const response = await fetch('/update_skill_progress', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        skill: skillName,
+                        progress: parseInt(progress)
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Progress updated successfully!');
+                    location.reload();
+                } else {
+                    alert(data.error || 'Failed to update progress');
+                }
+            } catch (error) {
+                alert('Error updating progress: ' + error.message);
+            }
+        }
+
+        // Delete skill (placeholder - can be implemented)
+        function deleteSkill(skillName) {
+            if (confirm(`Are you sure you want to remove ${skillName}?`)) {
+                alert('Delete functionality to be implemented');
+            }
+        }
+    </script>
+
+    <style>
+        .skill-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .skill-controls {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .progress {
+            height: 8px;
+            margin-bottom: 5px;
+        }
+    </style>
+</body>
+</html>
+
+
